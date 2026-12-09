@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Backtracking Search for CSPs</title>
+  <meta name="description" content="An interactive lesson on backtracking search for constraint satisfaction problems, built around colouring the map of Australia." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 6 L15 3 L16 16 L4 18Z' fill='%23d6453d'/><path d='M15 3 L29 7 L27 19 L16 16Z' fill='%232f8f62'/><path d='M4 18 L16 16 L27 19 L18 29Z' fill='%23336ad1'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Back to top">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 6 L15 3 L16 16 L4 18Z" class="f-red"/><path d="M15 3 L29 7 L27 19 L16 16Z" class="f-green"/><path d="M4 18 L16 16 L27 19 L18 29Z" class="f-blue"/></svg>
+      <span>Backtracking for CSPs</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#problem">Problem</a>
+      <a href="#algorithm">Algorithm</a>
+      <a href="#lab">Visualizer</a>
+      <a href="#cost">Cost</a>
+      <a href="#smarter">Smarter search</a>
+      <a href="#results">Results</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Switch colour theme"><span aria-hidden="true"></span></button>
+  </header>
+
+  <main id="top">
+    <!-- ======================================================= hero -->
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Backtracking search for constraint satisfaction problems</h1>
+        <p class="lede">Make choices that satisfy constraints. Colour one region at a time, give up on a choice the moment it breaks a rule, and step back to the last decision that can still change.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#lab">Open the visualizer</a>
+          <a class="btn" href="#problem">Start the lesson</a>
+        </div>
+        <p class="team">Yun Xin, Zhaoming Chen, Ni Li, Hao Wang, Xiao Yang and Yue Chen<br /><span>CS 5800 Algorithms, Northeastern University</span></p>
+      </div>
+      <figure class="hero-map">
+        <svg id="hero-map" role="img" aria-label="Map of Australia being coloured by backtracking search"></svg>
+        <figcaption>
+          <span id="hero-msg" aria-live="off">Start with an empty assignment.</span>
+          <button id="hero-pause" class="chip-btn" type="button" aria-pressed="false">Pause</button>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ======================================================= 1 problem -->
+    <section class="chapter" id="problem">
+      <div class="chapter-head">
+        <span class="chapter-no">1</span>
+        <h2>The problem: colour the map</h2>
+      </div>
+      <div class="split">
+        <div class="prose">
+          <p>Neighbouring regions must have different colours, and we only have red, green and blue. Try it yourself: click a region to cycle its colour. Borders that break the rule light up.</p>
+          <p>This puzzle is a <dfn>constraint satisfaction problem</dfn>, or CSP. Every CSP has three parts.</p>
+          <dl class="csp-parts">
+            <div><dt>Variables</dt><dd>The seven regions: WA, NT, SA, Q, NSW, V and T.</dd></div>
+            <div><dt>Domains</dt><dd>The values each variable can take: <span class="sw sw-red">red</span>, <span class="sw sw-green">green</span> and <span class="sw sw-blue">blue</span>.</dd></div>
+            <div><dt>Constraints</dt><dd>Regions that share a border must differ in colour. Australia has nine such pairs.</dd></div>
+          </dl>
+          <p>A <strong>solution</strong> gives every variable a value and satisfies every constraint.</p>
+        </div>
+        <figure class="card play-card">
+          <svg id="play-map" role="group" aria-label="Clickable map of Australia"></svg>
+          <figcaption>
+            <span id="play-msg" aria-live="polite">7 regions left to colour.</span>
+            <span class="play-actions">
+              <label class="switch"><input type="checkbox" id="play-graph" /> Show constraint graph</label>
+              <button class="chip-btn" id="play-reset" type="button">Clear</button>
+            </span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ======================================================= 2 algorithm -->
+    <section class="chapter" id="algorithm">
+      <div class="chapter-head">
+        <span class="chapter-no">2</span>
+        <h2>Do we need to finish all 81 maps?</h2>
+      </div>
+      <div class="split">
+        <div class="prose">
+          <p>Say WA is red, NT is green and Q is blue. Four regions remain with three choices each, so there are 3<sup>4</sup> = 81 ways to finish this map.</p>
+          <p>We don't have to look at any of them. Pick a colour for SA and check it against the neighbours that are already coloured. Each colour fails at once, and each failure throws away the 27 maps below it.</p>
+          <div class="sa-picker" role="group" aria-label="Try a colour for South Australia">
+            <button type="button" data-c="red"><span class="sw sw-red">red</span><small>WA is already red</small><b>27 maps skipped</b></button>
+            <button type="button" data-c="green"><span class="sw sw-green">green</span><small>NT is already green</small><b>27 maps skipped</b></button>
+            <button type="button" data-c="blue"><span class="sw sw-blue">blue</span><small>Q is already blue</small><b>27 maps skipped</b></button>
+          </div>
+          <p class="callout" id="prune-total"><strong>Pruning.</strong> Three colour checks rule out all 81 ways to finish this branch.</p>
+          <p>SA has no legal colour, so this call returns failure. The search goes back to the last choice, Q, and tries another colour. That step back is <strong>backtracking</strong>.</p>
+        </div>
+        <figure class="card">
+          <svg id="prune-map" role="img" aria-label="WA red, NT green, Q blue, SA uncoloured"></svg>
+          <figcaption id="prune-msg">Pick a colour for SA.</figcaption>
+        </figure>
+      </div>
+
+      <div class="split split-code">
+        <div class="prose">
+          <h3>The whole algorithm fits in a dozen lines</h3>
+          <p>Choose an unassigned variable, try its values one at a time, and recurse only on values that are consistent with everything chosen so far. If nothing below a choice works, remove it and try the next value.</p>
+          <p>Two hooks decide how smart the search is: <code>SELECT-UNASSIGNED-VARIABLE</code> picks which region comes next, and <code>ORDER-DOMAIN-VALUES</code> picks the colour order. We come back to them in chapter 5.</p>
+        </div>
+        <pre class="code card" aria-label="Backtracking pseudocode"><code><span class="k">BACKTRACK</span>(assignment):
+  <span class="k">if</span> assignment is complete:
+    <span class="k">return</span> assignment
+  var = SELECT-UNASSIGNED-VARIABLE()
+  <span class="k">for each</span> value <span class="k">in</span> ORDER-DOMAIN-VALUES(var):
+    <span class="k">if</span> value is consistent with assignment:
+      add var = value
+      result = BACKTRACK(assignment)
+      <span class="k">if</span> result ≠ failure:
+        <span class="k">return</span> result
+      remove var = value        <span class="c">// undo = backtrack</span>
+  <span class="k">return</span> failure</code></pre>
+      </div>
+    </section>
+
+    <!-- ======================================================= 3 lab -->
+    <section class="lab" id="lab" aria-labelledby="lab-title">
+      <div class="lab-head">
+        <div>
+          <span class="chapter-no">3</span>
+          <h2 id="lab-title">Watch the search, one step at a time</h2>
+          <p>Change the map, the strategy or the order, then step through. The map, the search tree and the pseudocode stay in sync.</p>
+        </div>
+      </div>
+
+      <div class="lab-controls">
+        <label>Map
+          <select id="lab-graph">
+            <option value="australia">Australia (7 regions)</option>
+            <option value="triangle">Triangle (no solution with 2 colours)</option>
+            <option value="wheel">Wheel of 6 (needs 4 colours)</option>
+          </select>
+        </label>
+        <label>Strategy
+          <select id="lab-strategy">
+            <option value="fixed">Fixed order</option>
+            <option value="mrv">MRV</option>
+            <option value="degree">MRV + degree</option>
+            <option value="fc">Forward checking</option>
+            <option value="combined">MRV + degree + forward checking</option>
+          </select>
+        </label>
+        <fieldset class="seg" id="lab-colors">
+          <legend>Colours</legend>
+          <div class="seg-row">
+            <label><input type="radio" name="ncol" value="2" /> 2</label>
+            <label><input type="radio" name="ncol" value="3" checked /> 3</label>
+            <label><input type="radio" name="ncol" value="4" /> 4</label>
+          </div>
+        </fieldset>
+        <div class="order-box">
+          <span class="order-title" id="order-title">Variable order</span>
+          <ol id="lab-order" class="order" aria-labelledby="order-title"></ol>
+          <div class="order-presets" id="order-presets"></div>
+        </div>
+      </div>
+
+      <div class="lab-grid">
+        <figure class="card lab-map">
+          <svg id="lab-map" role="img" aria-label="Current assignment"></svg>
+          <label class="switch lab-graph-toggle"><input type="checkbox" id="lab-showgraph" /> Constraint graph</label>
+        </figure>
+
+        <div class="lab-side">
+          <div class="counters" aria-live="polite">
+            <div><b id="c-nodes">0</b><span>search nodes</span></div>
+            <div><b id="c-checks">0</b><span>value checks</span></div>
+            <div><b id="c-back">0</b><span>backtracks</span></div>
+          </div>
+          <p class="narration" id="lab-msg" aria-live="polite"></p>
+          <pre class="code card code-live" id="lab-code" aria-label="Pseudocode with the current line highlighted"></pre>
+        </div>
+
+        <figure class="card lab-tree">
+          <div class="tree-head">
+            <span>Search tree</span>
+            <span class="legend">
+              <i class="lg lg-ok"></i>kept
+              <i class="lg lg-undone"></i>undone
+              <i class="lg lg-x"></i>broke a constraint
+            </span>
+          </div>
+          <div class="tree-scroll" id="tree-scroll"><svg id="lab-tree" role="img" aria-label="Search tree"></svg></div>
+        </figure>
+      </div>
+
+      <div class="player" role="group" aria-label="Playback">
+        <button type="button" id="p-start" class="icon-btn" aria-label="First step"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+        <button type="button" id="p-prev" class="icon-btn" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="M16 5 7 12l9 7z"/></svg></button>
+        <button type="button" id="p-play" class="icon-btn play" aria-label="Play"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 5l12 7-12 7z"/><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+        <button type="button" id="p-next" class="icon-btn" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M8 5l9 7-9 7z"/></svg></button>
+        <button type="button" id="p-end" class="icon-btn" aria-label="Last step"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+        <input type="range" id="p-scrub" min="0" max="0" value="0" aria-label="Step" />
+        <span class="step-no" id="p-stepno">0 / 0</span>
+        <label class="speed">Speed
+          <select id="p-speed">
+            <option value="1100">Slow</option>
+            <option value="550" selected>Normal</option>
+            <option value="180">Fast</option>
+          </select>
+        </label>
+      </div>
+      <p class="keys">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>Space</kbd> play or pause, <kbd>Home</kbd> <kbd>End</kbd> jump.</p>
+    </section>
+
+    <!-- ======================================================= 4 correctness -->
+    <section class="chapter" id="correct">
+      <div class="chapter-head">
+        <span class="chapter-no">4</span>
+        <h2>Why we can trust the answer</h2>
+      </div>
+      <div class="invariant">
+        <p class="invariant-text">At every moment, no two neighbouring variables in the partial assignment have the same value.</p>
+        <p class="invariant-label">The loop invariant</p>
+      </div>
+      <div class="three">
+        <div>
+          <h3>At the start</h3>
+          <p>Nothing is assigned, so the empty assignment is consistent.</p>
+        </div>
+        <div>
+          <h3>When we add a value</h3>
+          <p>We add it only if it is consistent with the assignment, so no neighbour already has that value.</p>
+        </div>
+        <div>
+          <h3>When we undo a choice</h3>
+          <p>We remove a value, and removing a value never creates a clash.</p>
+        </div>
+      </div>
+      <div class="two">
+        <div class="card pad">
+          <h3>Soundness</h3>
+          <p>The invariant holds for every partial assignment the search reaches. So any complete assignment we return satisfies all the constraints.</p>
+        </div>
+        <div class="card pad">
+          <h3>Completeness</h3>
+          <p>If a solution exists, we find one. We skip only values that can never lead to a solution, and we stop as soon as we find one.</p>
+          <p>If none exists, every branch ends in a failed check. The domains are finite, so the tree is finite, and we report failure only after every branch has failed.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= 5 cost -->
+    <section class="chapter" id="cost">
+      <div class="chapter-head">
+        <span class="chapter-no">5</span>
+        <h2>Correct, but how expensive can it get?</h2>
+      </div>
+      <div class="split">
+        <div class="prose">
+          <p>Three letters describe the cost. <strong>n</strong> is the number of regions (7). <strong>d</strong> is the domain size (3 colours). <strong>Δ</strong> is the most neighbours any one region has. On this map that is SA, with 5.</p>
+          <p>Without pruning, level <em>i</em> of the tree has 3<sup><em>i</em></sup> nodes, and every node compares its colour with that region's neighbours. The tree shape says how many nodes there are. The map says how heavy each node is.</p>
+          <div class="bigo">
+            <div><span class="bigo-k">Time</span><span class="bigo-v">O(d<sup>n</sup> · Δ)</span></div>
+            <div><span class="bigo-k">Space</span><span class="bigo-v">O(n)</span></div>
+          </div>
+          <p class="note">Space is one colour array plus at most n stack frames. The map itself is input, so it isn't counted.</p>
+        </div>
+        <div class="card table-card">
+          <table class="levels">
+            <caption>Worst case for the order WA, NSW, NT, Q, SA, V, T</caption>
+            <thead><tr><th scope="col">Level</th><th scope="col">Region</th><th scope="col">Nodes</th><th scope="col">× neighbours</th><th scope="col">= checks</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>WA</td><td>3</td><td>2</td><td>6</td></tr>
+              <tr><td>2</td><td>NSW</td><td>9</td><td>3</td><td>27</td></tr>
+              <tr><td>3</td><td>NT</td><td>27</td><td>3</td><td>81</td></tr>
+              <tr><td>4</td><td>Q</td><td>81</td><td>3</td><td>243</td></tr>
+              <tr class="hot"><td>5</td><td>SA</td><td>243</td><td>5 = Δ</td><td>1,215</td></tr>
+              <tr><td>6</td><td>V</td><td>729</td><td>2</td><td>1,458</td></tr>
+              <tr><td>7</td><td>T</td><td>2,187</td><td>0</td><td>0</td></tr>
+            </tbody>
+            <tfoot><tr><td colspan="2">Total</td><td>3,279</td><td></td><td>3,030</td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="split split-code">
+        <pre class="code card" aria-label="Python baseline"><code><span class="k">def</span> backtrack(assignment):
+    <span class="k">if</span> len(assignment) == len(VARS):
+        <span class="k">return</span> assignment       <span class="c"># depth n</span>
+    var = VARS[len(assignment)]
+    <mark><span class="k">for</span> val <span class="k">in</span> DOMAINS[var]:       <span class="c"># ≤ d kids</span></mark>
+        <span class="k">if</span> conflict(var, val, assignment):
+            <span class="k">continue</span>
+        assignment[var] = val
+        result = backtrack(assignment)
+        ...
+        <span class="k">del</span> assignment[var]
+
+<span class="k">def</span> conflict(var, val, assignment):
+    <span class="k">return</span> any(assignment.get(n) == val
+    <mark>           <span class="k">for</span> n <span class="k">in</span> NEIGHBORS[var])  <span class="c"># ≤ Δ</span></mark></code></pre>
+        <div class="prose derive">
+          <h3>Deriving the bound from the code</h3>
+          <ol class="steps">
+            <li>Level <em>i</em> has at most $d^i$ nodes, and each runs <code>conflict</code> once, at most $\Delta$ checks. One level costs $\Delta \cdot d^i$. The $d$ tries are the children, so $d$ is not multiplied in again.</li>
+            <li>Add every level: $T \le \Delta\,(d^0 + d^1 + \dots + d^n)$.</li>
+            <li>The bracket is a geometric series: $d^n \le \dfrac{d^{n+1}-1}{d-1} \le d^n \cdot \dfrac{d}{d-1}$. The factor $\frac{d}{d-1}$ has no $n$ in it, so the last term dominates and the bracket is $\Theta(d^n)$.</li>
+            <li>Put $\Delta$ back: $T \le \Delta \cdot d^n \cdot \frac{d}{d-1} = O(d^n \cdot \Delta)$.</li>
+          </ol>
+          <p class="note">For Australia: $3^7 = 2{,}187 \le 3{,}280 \le 3{,}280.5$, so $T \le 5 \times 3{,}280 = 16{,}400$. Counting the real neighbours gives 3,030.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= 6 limits -->
+    <section class="chapter" id="limits">
+      <div class="chapter-head">
+        <span class="chapter-no">6</span>
+        <h2>Pruning cuts branches, but it can't beat a dead end</h2>
+      </div>
+      <div class="split">
+        <figure class="card">
+          <svg id="tri-tree" viewBox="0 0 520 330" role="img" aria-label="Search tree for a triangle with two colours"></svg>
+          <figcaption>Triangle A–B–C with only 2 colours can never work. 10 nodes tested, 4 of 8 leaves never built, 0 solutions.</figcaption>
+        </figure>
+        <div class="prose">
+          <h3>Strengths</h3>
+          <ul>
+            <li>Sound and complete: it never returns a wrong colouring and never misses one that exists.</li>
+            <li>A broken constraint prunes the whole subtree below it.</li>
+          </ul>
+          <h3>Limits</h3>
+          <ul>
+            <li>On an unsolvable input, every branch has to fail before the search can say no.</li>
+            <li>Thrashing: plain backtracking steps back one level at a time, so it can hit the same conflict again and again.</li>
+          </ul>
+          <button class="btn" type="button" data-load='{"graph":"triangle","colors":2,"strategy":"fixed"}'>Run the triangle in the visualizer</button>
+        </div>
+      </div>
+
+      <h3 class="sub">Same map, same 3 colours, different order</h3>
+      <div class="versus">
+        <div class="card pad">
+          <h4>Fixed order</h4>
+          <p class="small">WA, NSW, NT, Q, SA, V, T</p>
+          <div class="nums"><div><b>13</b><span>search nodes</span></div><div><b>26</b><span>value checks</span></div><div><b>5</b><span>backtracks</span></div></div>
+          <p>WA and NSW both get red. That is legal, since they don't touch, but it traps SA, and the search only finds out three levels later.</p>
+          <button class="btn btn-small" type="button" data-load='{"graph":"australia","colors":3,"strategy":"fixed","order":["WA","NSW","NT","Q","SA","V","T"]}'>Replay</button>
+        </div>
+        <div class="card pad is-good">
+          <h4>Most constrained region first</h4>
+          <p class="small">MRV with the degree tie-break</p>
+          <div class="nums"><div><b>8</b><span>search nodes</span></div><div><b>15</b><span>value checks</span></div><div><b>0</b><span>backtracks</span></div></div>
+          <p>The tight spots are handled first, so failures show up near the root. Here the search goes straight down and never undoes anything.</p>
+          <button class="btn btn-small" type="button" data-load='{"graph":"australia","colors":3,"strategy":"degree","order":["WA","NSW","NT","Q","SA","V","T"]}'>Replay</button>
+        </div>
+      </div>
+      <p class="note">The worst case is still O(d<sup>n</sup> · Δ) for every order. The order changes how much of the tree we actually walk.</p>
+    </section>
+
+    <!-- ======================================================= 7 smarter -->
+    <section class="chapter" id="smarter">
+      <div class="chapter-head">
+        <span class="chapter-no">7</span>
+        <h2>Finding dead ends earlier</h2>
+      </div>
+      <p class="prose wide">The baseline takes regions in a fixed order and only checks a region when its turn comes. It looks back, never ahead. All three improvements share one idea: keep a live list of the colours each region can still use.</p>
+      <pre class="code card slim"><code><span class="c"># colours each region can still use</span>
+domains = {v: list(DOMAINS[v]) <span class="k">for</span> v <span class="k">in</span> VARS}
+domains[n].remove(val)   <span class="c"># cross out</span>
+domains[n].append(val)   <span class="c"># put back on undo</span></code></pre>
+
+      <div class="strategies">
+        <article class="card pad">
+          <h3>MRV: fewest colours left goes first</h3>
+          <p>Count the colours left in each region's list. The shortest list goes next, because that is where a failure is most likely.</p>
+          <pre class="code"><code><span class="k">def</span> key(v):
+    remaining = len(domains[v])
+    <span class="k">return</span> (remaining, -degree)
+<span class="k">return</span> min(unassigned, key=key)</code></pre>
+          <button class="btn btn-small" type="button" data-load='{"graph":"australia","colors":3,"strategy":"mrv"}'>Try MRV</button>
+        </article>
+        <article class="card pad">
+          <h3>Degree: break ties by uncoloured neighbours</h3>
+          <p>When MRV is tied, pick the region that limits the most others. At the start every region has 3 colours, and SA has 5 neighbours, so SA goes first.</p>
+          <pre class="code"><code>degree = sum(1 <span class="k">for</span> n <span class="k">in</span> NEIGHBORS[v]
+             <span class="k">if</span> n <span class="k">not in</span> assignment)</code></pre>
+          <button class="btn btn-small" type="button" data-load='{"graph":"australia","colors":3,"strategy":"degree"}'>Try MRV + degree</button>
+        </article>
+        <article class="card pad">
+          <h3>Forward checking: prune, then check</h3>
+          <p>After assigning a colour, cross it off every uncoloured neighbour. An empty list means a dead end, so backtrack now instead of levels later.</p>
+          <pre class="code"><code><span class="k">for</span> n <span class="k">in</span> NEIGHBORS[var]:
+    <span class="k">if</span> n <span class="k">not in</span> assignment <span class="k">and</span> val <span class="k">in</span> domains[n]:
+        domains[n].remove(val)
+        <span class="k">if not</span> domains[n]:
+            <span class="k">return</span> False   <span class="c"># dead end</span></code></pre>
+          <button class="btn btn-small" type="button" data-load='{"graph":"australia","colors":3,"strategy":"fc","order":["WA","NSW","NT","Q","SA","V","T"]}'>Try forward checking</button>
+        </article>
+      </div>
+      <p class="note">Together they make three changes to the baseline loop: choose with MRV and degree, forward check after assigning, and put crossed-out colours back on undo. The worst case is still exponential.</p>
+    </section>
+
+    <!-- ======================================================= 8 results -->
+    <section class="chapter" id="results">
+      <div class="chapter-head">
+        <span class="chapter-no">8</span>
+        <h2>Do these optimizations actually help?</h2>
+      </div>
+      <div class="setup">
+        <div class="card pad">
+          <h3>Simple case</h3>
+          <p>The Australia map: 7 regions, 9 borders, 3 colours. One map in 90 variable orders.</p>
+        </div>
+        <div class="card pad">
+          <h3>Complex case</h3>
+          <p>Random graphs: 40 nodes, 90 edges, 3 colours, average degree 4.5. Thirty graphs in 3 variable orders each.</p>
+        </div>
+        <div class="card pad">
+          <h3>Five solvers</h3>
+          <p>Baseline, MRV, MRV + degree, forward checking only, and the combination. 900 runs in total, with the same inputs, a fixed colour order and a 250,000-node limit.</p>
+        </div>
+      </div>
+
+      <div class="results card pad">
+        <div class="results-head">
+          <h3>40-node random graphs</h3>
+          <div class="seg seg-buttons" role="group" aria-label="Metric">
+            <button type="button" data-metric="back" aria-pressed="true">Mean backtracks</button>
+            <button type="button" data-metric="time" aria-pressed="false">Median time</button>
+          </div>
+        </div>
+        <div id="chart" class="chart" role="img" aria-label="Bar chart"></div>
+        <p class="note">Log scale. Times compare only the 51 of 90 inputs solved by all five solvers. Baseline solved 57% of the complex inputs within the node limit; every optimized solver solved all of them.</p>
+      </div>
+
+      <div class="split">
+        <div class="card table-card">
+          <table class="levels">
+            <caption>Australia, 90 orders: all five solve every input</caption>
+            <thead><tr><th scope="col">Solver</th><th scope="col">Median time (μs)</th><th scope="col">Mean backtracks</th></tr></thead>
+            <tbody>
+              <tr class="hot"><td>Baseline</td><td>0.84</td><td>2.73</td></tr>
+              <tr><td>MRV</td><td>1.81</td><td>0</td></tr>
+              <tr><td>MRV + degree</td><td>1.93</td><td>0</td></tr>
+              <tr><td>Forward checking only</td><td>0.88</td><td>2.06</td></tr>
+              <tr><td>Combined</td><td>1.52</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="prose">
+          <p>On Australia the backtracks drop, but the baseline is still the fastest. The run is tiny, and every optimization costs extra work per step.</p>
+          <p>On the 40-node graphs the picture flips. The combined solver cuts mean backtracks from 74,508 to 5.7 and median time from 2,581 μs to 30.7 μs, about 84 times faster.</p>
+        </div>
+      </div>
+
+      <div class="takeaways">
+        <div>
+          <h3>Small problems</h3>
+          <p class="figure">0.84 μs</p>
+          <p>The baseline is already fast. The extra computation can outweigh the benefit of fewer backtracks.</p>
+        </div>
+        <div>
+          <h3>Harder problems</h3>
+          <p class="figure">57% → 100%</p>
+          <p>Better variable order and early failure detection let every optimized solver finish all the complex inputs.</p>
+        </div>
+        <div>
+          <h3>Together</h3>
+          <p class="figure">≈ 84×</p>
+          <p>MRV and degree cut the search. Forward checking cuts the work per step, from 2,815 checks to 90.</p>
+        </div>
+      </div>
+
+      <div class="verify card pad">
+        <h3>Verification</h3>
+        <p>Every returned colouring was checked against every edge of its graph.</p>
+        <div class="nums">
+          <div><b>861</b><span>valid solutions</span></div>
+          <div><b>39</b><span>runs stopped at the node limit</span></div>
+          <div><b>0</b><span>invalid solutions</span></div>
+        </div>
+        <p class="note">These results cover planted 3-colourable workloads and our own implementation. Timings depend on the machine, and the worst case stays exponential.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <h2>Team</h2>
+      <ol class="credits">
+        <li><b>Yun Xin</b> Introduction and live demo</li>
+        <li><b>Zhaoming Chen</b> CSP definition and basic algorithm</li>
+        <li><b>Ni Li</b> Worked example and correctness</li>
+        <li><b>Hao Wang</b> Complexity, strengths and limitations</li>
+        <li><b>Xiao Yang</b> Optimization strategies</li>
+        <li><b>Yue Chen</b> Experiments, verification and results</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Reference</h2>
+      <p>Russell and Norvig, <cite>Artificial Intelligence: A Modern Approach</cite>, 3rd edition, Section 6.3: Backtracking Search for CSPs.</p>
+      <p>CS 5800 Algorithms, Northeastern University, Fall 2026.</p>
+    </div>
+  </footer>
+</body>
+</html>
