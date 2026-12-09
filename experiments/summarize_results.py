@@ -39,24 +39,18 @@ def summarize(raw):
         rows = {}
         for s in STRATEGIES:
             runs = [t['results'][s] for t in shared]
-            times = [r['us'] for r in runs if r['us'] is not None]
             rows[s] = dict(
                 solved=sum(t['results'][s]['valid'] is True for t in inputs),
                 limit=sum(t['results'][s]['status'] == 'limit' for t in inputs),
                 mean_backtracks=statistics.mean(r['backtracks'] for r in runs),
                 median_backtracks=statistics.median(r['backtracks'] for r in runs),
                 median_checks=statistics.median(r['checks'] for r in runs),
-                median_us=statistics.median(times) if len(times) == len(runs) else None,
             )
         base = rows['basic']
         for r in rows.values():
             r['completion'] = 100 * r['solved'] / len(inputs)
             r['reduction'] = (100 * (1 - r['mean_backtracks'] / base['mean_backtracks'])
                               if base['mean_backtracks'] else None)
-        timed = [s for s in STRATEGIES if rows[s]['median_us'] is not None]
-        for s in STRATEGIES:
-            rows[s]['time_rank'] = (sorted(timed, key=lambda k: rows[k]['median_us']).index(s) + 1
-                                    if len(timed) == len(STRATEGIES) else None)
         out[name] = dict(inputs=len(inputs), shared=len(shared), rows=rows)
     return out
 
@@ -85,15 +79,14 @@ def write_csv(stats, path):
         w.writerow(['workload', 'strategy', 'label', 'inputs', 'shared_solved_inputs',
                     'solved', 'search_limit_reached', 'completion_rate_pct',
                     'mean_backtracks', 'median_backtracks', 'mean_backtrack_reduction_pct',
-                    'median_constraint_checks', 'runtime_rank'])
+                    'median_constraint_checks'])
         for name, block in stats.items():
             for s, r in block['rows'].items():
                 w.writerow([name, s, LABELS[s], block['inputs'], block['shared'],
                             r['solved'], r['limit'], f"{r['completion']:.1f}",
                             f"{r['mean_backtracks']:.4f}", r['median_backtracks'],
                             '' if r['reduction'] is None else f"{r['reduction']:.4f}",
-                            r['median_checks'],
-                            '' if r['time_rank'] is None else r['time_rank']])
+                            r['median_checks']])
 
 
 def fmt(v):
@@ -102,19 +95,15 @@ def fmt(v):
 
 def markdown(raw, stats, checks):
     rt = raw['runtime']
-    lines = [f"Python {rt['version']} on {rt['platform']}, timing "
-             f"{'enabled' if rt['timing_enabled'] else 'disabled'}. "
-             "Runtime rank: 1 = lowest median time within the workload.", '']
+    lines = [f"Python {rt['version']} on {rt['platform']}.", '']
     for name, block in stats.items():
         lines += [f"### {TITLES[name]}", '',
                   f"{block['shared']} of {block['inputs']} inputs solved by all five versions.", '',
-                  '| Version | Mean backtracks | Median constraint checks | Runtime rank '
-                  '| Solved | Completion rate |',
-                  '| --- | ---: | ---: | ---: | ---: | ---: |']
+                  '| Version | Mean backtracks | Median constraint checks | Solved | Completion rate |',
+                  '| --- | ---: | ---: | ---: | ---: |']
         for s, r in block['rows'].items():
-            rank = 'not measured' if r['time_rank'] is None else r['time_rank']
             lines.append(f"| {LABELS[s]} | {fmt(r['mean_backtracks'])} | {fmt(r['median_checks'])} "
-                         f"| {rank} | {r['solved']}/{block['inputs']} "
+                         f"| {r['solved']}/{block['inputs']} "
                          f"| {r['completion']:.1f}% |")
         lines.append('')
     lines += ['### Mean backtrack reduction relative to Baseline', '',

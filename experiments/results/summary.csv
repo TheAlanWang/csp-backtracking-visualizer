@@ -1,11 +1,11 @@
-workload,strategy,label,inputs,shared_solved_inputs,solved,search_limit_reached,completion_rate_pct,mean_backtracks,median_backtracks,mean_backtrack_reduction_pct,median_constraint_checks,runtime_rank
-australia,basic,Baseline,90,90,90,0,100.0,2.7333,0.0,0.0000,16.0,1
-australia,mrv,MRV,90,90,90,0,100.0,0.0000,0.0,100.0000,61.0,4
-australia,mrvdegree,MRV + degree,90,90,90,0,100.0,0.0000,0.0,100.0000,79.0,5
-australia,fc,FC only,90,90,90,0,100.0,2.0556,0.0,24.7967,9.0,2
-australia,combined,Combined,90,90,90,0,100.0,0.0000,0.0,100.0000,9.0,3
-complex,basic,Baseline,90,51,51,39,56.7,74508.0784,38527,0.0000,221302,5
-complex,mrv,MRV,90,51,90,0,100.0,22.2549,2,99.9701,2362,2
-complex,mrvdegree,MRV + degree,90,51,90,0,100.0,5.6667,0,99.9924,2815,3
-complex,fc,FC only,90,51,90,0,100.0,3272.3333,1727,95.6081,4191,4
-complex,combined,Combined,90,51,90,0,100.0,5.6667,0,99.9924,90,1
+workload,strategy,label,inputs,shared_solved_inputs,solved,search_limit_reached,completion_rate_pct,mean_backtracks,median_backtracks,mean_backtrack_reduction_pct,median_constraint_checks
+australia,basic,Baseline,90,90,90,0,100.0,2.7333,0.0,0.0000,16.0
+australia,mrv,MRV,90,90,90,0,100.0,0.0000,0.0,100.0000,61.0
+australia,mrvdegree,MRV + degree,90,90,90,0,100.0,0.0000,0.0,100.0000,79.0
+australia,fc,FC only,90,90,90,0,100.0,2.0556,0.0,24.7967,9.0
+australia,combined,Combined,90,90,90,0,100.0,0.0000,0.0,100.0000,9.0
+complex,basic,Baseline,90,51,51,39,56.7,74508.0784,38527,0.0000,221302
+complex,mrv,MRV,90,51,90,0,100.0,22.2549,2,99.9701,2362
+complex,mrvdegree,MRV + degree,90,51,90,0,100.0,5.6667,0,99.9924,2815
+complex,fc,FC only,90,51,90,0,100.0,3272.3333,1727,95.6081,4191
+complex,combined,Combined,90,51,90,0,100.0,5.6667,0,99.9924,90

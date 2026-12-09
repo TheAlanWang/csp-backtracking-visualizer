@@ -125,7 +125,7 @@ The two workloads differ in both size and structure. The experiment therefore co
 
 **Backtracking steps.** Accepted assignments that are later undone because the branch failed, including assignments undone right after forward checking empties a domain. Candidate colours rejected before assignment are not counted, and neither is the unwinding after the node limit is hit. Reported as a mean.
 
-**Execution time.** Measured with `time.perf_counter_ns`. Each input gets one warm-up run per version and then three timing batches. Each batch repeats a solver until at least 1 ms has passed, and the order of the five versions rotates from batch to batch. An input's time is the median of its three per-batch averages. Each version's figure is the median over shared solved inputs, and the five versions are ranked by it within each workload (1 = fastest). The tables report this rank rather than absolute times, which depend on the machine and the language runtime; the measured times are kept in `results/raw_results.json`. Solver setup and instrumentation are inside the timed region. Graph generation and verification are outside it. The Python version and platform are saved with the results.
+**Execution time.** Measured with `time.perf_counter_ns`. Each input gets one warm-up run per version and then three timing batches. Each batch repeats a solver until at least 1 ms has passed, and the order of the five versions rotates from batch to batch. An input's time is the median of its three per-batch averages. Each version's figure is the median over shared solved inputs. Absolute times depend on the machine and the language runtime, so the result tables leave them out and the analysis only compares versions as faster or slower; the measured times are kept in `results/raw_results.json`. Solver setup and instrumentation are inside the timed region. Graph generation and verification are outside it. The Python version and platform are saved with the results.
 
 **Constraint checks.** Colour comparisons against assigned neighbours, legal-colour checks during MRV selection, and neighbour-domain checks in forward checking. Degree calculations and domain restoration are not counted, so this is a specific operation count, not total work. Reported as a median.
 
@@ -154,27 +154,25 @@ Measured with timing enabled on Python 3.13.1, macOS 15.7 (Apple M3). Every numb
 
 All 90 inputs were solved by all five versions (90 shared solved inputs).
 
-| Version | Mean backtracks | Median constraint checks | Runtime rank | Solved | Completion rate |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Baseline | 2.73 | 16 | 1 | 90/90 | 100.0% |
-| MRV | 0 | 61 | 4 | 90/90 | 100.0% |
-| MRV + degree | 0 | 79 | 5 | 90/90 | 100.0% |
-| FC only | 2.06 | 9 | 2 | 90/90 | 100.0% |
-| Combined | 0 | 9 | 3 | 90/90 | 100.0% |
+| Version | Mean backtracks | Median constraint checks | Solved | Completion rate |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 2.73 | 16 | 90/90 | 100.0% |
+| MRV | 0 | 61 | 90/90 | 100.0% |
+| MRV + degree | 0 | 79 | 90/90 | 100.0% |
+| FC only | 2.06 | 9 | 90/90 | 100.0% |
+| Combined | 0 | 9 | 90/90 | 100.0% |
 
 ### Complex case: 40-node random graphs
 
-51 of the 90 inputs were solved by all five versions, so the backtrack, check and runtime-rank columns describe those **51 shared solved inputs**, not the whole workload. The Solved and Completion rate columns use all 90 inputs.
+51 of the 90 inputs were solved by all five versions, so the backtrack and check columns describe those **51 shared solved inputs**, not the whole workload. The Solved and Completion rate columns use all 90 inputs.
 
-| Version | Mean backtracks | Median constraint checks | Runtime rank | Solved | Completion rate |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Baseline | 74,508.08 | 221,302 | 5 | 51/90 | 56.7% |
-| MRV | 22.25 | 2,362 | 2 | 90/90 | 100.0% |
-| MRV + degree | 5.67 | 2,815 | 3 | 90/90 | 100.0% |
-| FC only | 3,272.33 | 4,191 | 4 | 90/90 | 100.0% |
-| Combined | 5.67 | 90 | 1 | 90/90 | 100.0% |
-
-Runtime rank: 1 = lowest median execution time within the workload.
+| Version | Mean backtracks | Median constraint checks | Solved | Completion rate |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 74,508.08 | 221,302 | 51/90 | 56.7% |
+| MRV | 22.25 | 2,362 | 90/90 | 100.0% |
+| MRV + degree | 5.67 | 2,815 | 90/90 | 100.0% |
+| FC only | 3,272.33 | 4,191 | 90/90 | 100.0% |
+| Combined | 5.67 | 90 | 90/90 | 100.0% |
 
 ### Mean backtrack reduction relative to Baseline
 
@@ -200,7 +198,7 @@ All 39 search-limit stops are Baseline runs on the complex workload. Every input
 
 ### Timing stability
 
-A second timed run on the same machine (not archived) gave the same runtime ranking in both workloads. The archived file is the first run. Absolute times differ between machines and language runtimes, which is why only the ranking is reported.
+A second timed run on the same machine (not archived) put the five versions in the same order of speed in both workloads. The archived file is the first run.
 
 ## Analysis
 
