@@ -3,7 +3,8 @@
 An interactive lesson on backtracking search for constraint satisfaction problems, built around colouring the map of Australia.
 CS 5800 Algorithms group project, Northeastern University.
 
-**Live site:** https://thealanwang.github.io/csp-backtracking-visualizer/
+**Live site:** 
+https://thealanwang.github.io/csp-backtracking-visualizer/
 
 ## What's on the page
 
@@ -50,7 +51,7 @@ js/views.js      SVG map and search tree
 js/app.js        page interactions
 ```
 
-## Team
+## Team Members
 
 Yun Xin, Zhaoming Chen, Ni Li, Hao Wang, Xiao Yang and Yue Chen.
 
