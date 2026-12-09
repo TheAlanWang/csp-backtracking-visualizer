@@ -60,26 +60,90 @@ const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 })();
 
 // ------------------------------------------------------------------ chapter 1: colour it yourself
+// Interaction adapted from the group's live demo (live-demo.html).
 (() => {
-  const a = {};
-  const msg = $('#play-msg');
-  const view = new MapView($('#play-map'), AU, { pips: false, onPick: v => {
-    const k = a[v] ? RGB.indexOf(a[v]) + 1 : 0;
-    if (k >= RGB.length) delete a[v]; else a[v] = RGB[k];
-    draw();
-  } });
+  const color = {};          // region -> colour
+  let failed = {};           // region -> colours that clashed since the map last changed elsewhere
+  let last = null;           // region changed most recently
+  let open = null;           // region whose picker is open
+  const msg = $('#play-msg'), picker = $('#picker'), stage = $('#play-stage');
+  const view = new MapView($('#play-map'), AU, { pips: false, onPick: (v, e) => openPicker(v, e) });
+  const clashes = (v, c) => AU.neighbors[v].filter(n => color[n] === c);
+  const list = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs.at(-1) : xs[0];
+  const say = (text, cls = '') => { msg.textContent = text; msg.className = 'play-msg' + (cls ? ' is-' + cls : ''); };
+
   function draw() {
-    const bad = AU.edges.filter(([x, y]) => a[x] && a[x] === a[y]);
-    const conflicts = [...new Set(bad.flat())];
-    view.render({ assignment: a, conflicts });
-    const left = AU.vars.filter(v => !a[v]).length;
-    msg.classList.toggle('is-done', !bad.length && !left);
-    msg.textContent = bad.length
-      ? `${bad.length} border${bad.length > 1 ? 's' : ''} broken: ${bad.map(e => e.join('–')).join(', ')}.`
-      : left ? `${left} region${left > 1 ? 's' : ''} left to colour.` : 'Solved. Every border has two different colours.';
+    const bad = AU.edges.filter(([x, y]) => color[x] && color[x] === color[y]);
+    const dead = Object.keys(failed).find(k => failed[k].size === RGB.length && !color[k]) || null;
+    view.render({ assignment: color, conflicts: [...new Set(bad.flat())], dead, selected: open });
+    const n = Object.keys(color).length;
+    $('#play-done').textContent = n;
+    if (dead) {
+      say(`Dead end: ${dead} has no colour left. Every colour clashes with a neighbour. Go back and change an earlier region. That's backtracking.`, 'dead');
+    } else if (bad.length) {
+      const focus = last && color[last] && clashes(last, color[last]).length ? last : bad[0][0];
+      const others = clashes(focus, color[focus]);
+      say(`Conflict: ${focus} is ${color[focus]}, but ${others.length > 1 ? 'its neighbours' : 'its neighbour'} ${list(others)} ${others.length > 1 ? 'are' : 'is'} ${color[focus]} too. Change a colour.`, 'bad');
+    } else if (n === AU.vars.length) {
+      say('Solved. Every region has a colour, and no neighbours match.', 'ok');
+    } else {
+      say(n ? 'No conflicts so far. Pick the next region.' : 'Click a region to choose its colour.');
+    }
   }
+
+  function openPicker(v, e) {
+    open = v;
+    $('#picker-name').textContent = `${AU.names[v]} (${v})`;
+    const row = $('#picker-row');
+    row.innerHTML = '';
+    for (const c of RGB) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `c-${c}` + (color[v] === c ? ' is-cur' : '') + (failed[v] && failed[v].has(c) ? ' is-tried' : '');
+      b.setAttribute('aria-label', c + (failed[v] && failed[v].has(c) ? ' (clashed)' : ''));
+      b.addEventListener('click', ev => { ev.stopPropagation(); choose(v, c); });
+      row.appendChild(b);
+    }
+    picker.hidden = false;
+    const r = stage.getBoundingClientRect();
+    let x, y;
+    if (e && e.clientX) { x = e.clientX - r.left + 14; y = e.clientY - r.top - 20; }
+    else { const b = e.target.getBoundingClientRect(); x = b.left + b.width / 2 - r.left; y = b.top + b.height / 2 - r.top; }
+    x = Math.max(8, Math.min(x, r.width - picker.offsetWidth - 8));
+    y = Math.max(8, Math.min(y, r.height - picker.offsetHeight - 8));
+    picker.style.left = x + 'px';
+    picker.style.top = y + 'px';
+    row.firstChild.focus({ preventScroll: true });
+    draw();
+  }
+  function closePicker() { if (open === null) return; picker.hidden = true; open = null; draw(); }
+
+  function choose(v, c) {
+    if (color[v] !== c) for (const k of Object.keys(failed)) if (k !== v) delete failed[k];
+    color[v] = c;
+    last = v;
+    if (clashes(v, c).length) (failed[v] = failed[v] || new Set()).add(c);
+    if (failed[v] && failed[v].size === RGB.length) delete color[v];   // dead end: leave it empty
+    picker.hidden = true; open = null;
+    draw();
+  }
+
+  $('#picker-clear').addEventListener('click', e => {
+    e.stopPropagation();
+    const v = open;
+    delete color[v]; last = v;
+    for (const k of Object.keys(failed)) if (k !== v) delete failed[k];
+    closePicker();
+  });
+  picker.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', closePicker);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePicker(); });
   $('#play-graph').addEventListener('change', e => view.setShowGraph(e.target.checked));
-  $('#play-reset').addEventListener('click', () => { for (const k in a) delete a[k]; draw(); });
+  $('#play-reset').addEventListener('click', e => {
+    e.stopPropagation();
+    for (const k in color) delete color[k];
+    failed = {}; last = null; closePicker(); draw();
+  });
   draw();
 })();
 

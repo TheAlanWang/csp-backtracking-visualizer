@@ -51,7 +51,7 @@ export class MapView {
     for (const v of graph.vars) {
       let shape;
       if (graph.shapes) {
-        shape = el('polygon', { points: graph.shapes[v].map(p => p.join(',')).join(' '), class: 'region' }, gShapes);
+        shape = el('path', { d: graph.shapes[v], class: 'region' }, gShapes);
       } else {
         const [x, y] = graph.nodes[v];
         shape = el('circle', { cx: x, cy: y, r: 74, class: 'region' }, gLabels);
@@ -63,14 +63,14 @@ export class MapView {
         shape.setAttribute('tabindex', '0');
         shape.setAttribute('role', 'button');
         shape.setAttribute('aria-label', `${graph.names[v] || v}: change colour`);
-        shape.addEventListener('click', () => this.onPick(v));
-        shape.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.onPick(v); } });
+        shape.addEventListener('click', e => { e.stopPropagation(); this.onPick(v, e); });
+        shape.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.onPick(v, e); } });
       }
       this.regions[v] = shape;
 
       const [x, y] = pos(v);
       const g = el('g', { class: 'label', transform: `translate(${x} ${y})` }, gLabels);
-      const t = el('text', { class: 'label-text', 'text-anchor': 'middle', y: graph.shapes ? 0 : 12 }, g);
+      const t = el('text', { class: 'label-text', 'text-anchor': 'middle', y: graph.shapes ? 9 : 12 }, g);
       t.textContent = v;
       this.labels[v] = g;
       const pg = el('g', { class: 'pips', transform: `translate(0 ${graph.shapes ? 26 : 40})` }, g);
@@ -82,7 +82,7 @@ export class MapView {
   setShowGraph(on) { this.svg.classList.toggle('show-graph', !!on); }
 
   // state: { assignment, domains?, current?, clash?, wiped?, pruned? }
-  render({ assignment = {}, domains = null, current = null, clash = null, wiped = null, pruned = [], conflicts = [], tentative = null } = {}) {
+  render({ assignment = {}, domains = null, current = null, clash = null, wiped = null, pruned = [], conflicts = [], tentative = null, dead = null, selected = null } = {}) {
     const g = this.graph;
     for (const v of g.vars) {
       const r = this.regions[v];
@@ -90,7 +90,7 @@ export class MapView {
       const c = assignment[v] || (tent ? tentative.val : null);
       r.setAttribute('class', 'region' + (c ? ` fill-${c}` : '') + (v === current ? ' is-current' : '')
         + (v === clash ? ' is-clash' : '') + (v === wiped ? ' is-wiped' : '') + (pruned.includes(v) ? ' is-pruned' : '')
-        + (conflicts.includes(v) ? ' is-clash' : '') + (tent ? ' is-tentative' : ''));
+        + (conflicts.includes(v) ? ' is-clash' : '') + (tent ? ' is-tentative' : '') + (v === dead ? ' is-dead' : '') + (v === selected ? ' is-current' : ''));
       this.labels[v].setAttribute('class', 'label' + (c && !tent ? ' on-fill' : ''));
 
       const pg = this.pipGroups[v];

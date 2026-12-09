@@ -7,7 +7,7 @@ CS 5800 Algorithms group project, Northeastern University.
 
 ## What's on the page
 
-1. **The problem**: colour the map yourself and see which borders break the rule.
+1. **The problem**: three applications of CSPs, then colour the map yourself. Conflicts and dead ends are explained as you go.
 2. **Pruning and backtracking**: why three colour checks rule out 81 maps.
 3. **Visualizer**: step through the search with the map, the search tree and the pseudocode in sync.
    - Maps: Australia, a triangle (no solution with 2 colours) and a 6-node wheel (needs 4 colours)
@@ -41,9 +41,11 @@ python3 -m http.server 8000
 
 ```
 index.html       page content
+live-demo.html   full-screen live demo used in the presentation (press F for fullscreen)
 styles.css       styles, light and dark theme
 js/solver.js     backtracking search, recorded step by step
-js/graphs.js     map outlines and constraint graphs
+js/graphs.js     constraint graphs
+js/australia-map.js  Australia outlines (Natural Earth)
 js/views.js      SVG map and search tree
 js/app.js        page interactions
 ```
@@ -51,6 +53,10 @@ js/app.js        page interactions
 ## Team
 
 Yun Xin, Zhaoming Chen, Ni Li, Hao Wang, Xiao Yang and Yue Chen.
+
+## Credits
+
+Map outlines: Natural Earth (public domain). ACT is drawn as part of NSW, as in Russell and Norvig, Ch. 6.
 
 ## Reference
 

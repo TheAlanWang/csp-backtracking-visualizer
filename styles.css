@@ -193,7 +193,31 @@ svg.is-graph .label-text { font-size: 40px; }
 .csp-parts dd { margin: 0; }
 dfn { font-style: normal; font-weight: 600; }
 .play-card figcaption .play-actions { display: flex; gap: 14px; align-items: center; }
-#play-msg.is-done { color: var(--good); font-weight: 650; }
+.apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: -8px 0 40px; }
+.app { display: flex; gap: 16px; align-items: flex-start; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.app svg { width: 44px; height: 44px; flex: none; color: var(--muted); }
+.app h3 { font-size: 1.1rem; margin-bottom: 2px; }
+.app p { margin: 0; font-size: 0.98rem; color: var(--muted); line-height: 1.45; }
+.app.is-on { border: 2px solid var(--ink); }
+@media (max-width: 860px) { .apps { grid-template-columns: 1fr; } }
+.play-msg { margin: 0; padding: 14px 20px; font-family: var(--f-display); font-size: 1rem; line-height: 1.4; border-bottom: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; min-height: 3.6em; }
+.play-msg.is-bad { background: color-mix(in srgb, var(--alarm) 10%, var(--surface)); color: var(--alarm); }
+.play-msg.is-dead { background: var(--alarm); color: #fff; }
+.play-msg.is-ok { background: color-mix(in srgb, var(--good) 12%, var(--surface)); color: var(--good); }
+.play-stage { position: relative; padding: 8px; }
+.region.is-dead { fill: color-mix(in srgb, var(--alarm) 22%, var(--land)); stroke: var(--alarm); stroke-width: 6; }
+.picker {
+  position: absolute; z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 12px 14px 8px; box-shadow: 0 12px 32px rgba(21, 33, 43, .18); font-family: var(--f-display); min-width: 200px;
+}
+.picker[hidden] { display: none; }
+.picker-name { margin: 0 0 10px; font-weight: 700; font-size: 0.98rem; }
+.picker-row { display: flex; gap: 10px; }
+.picker-row button { width: 48px; height: 48px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; position: relative; color: #fff; font-size: 1.5rem; line-height: 1; }
+.picker-row button.is-cur { border-color: var(--ink); }
+.picker-row button.is-tried::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; }
+.picker-row .c-red { background: var(--red); } .picker-row .c-green { background: var(--green); } .picker-row .c-blue { background: var(--blue); }
+.picker-clear { margin-top: 8px; background: none; border: none; padding: 4px 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 0.85rem; }
 
 /* ------------------------------------------------------------------ chapter 2 */
 .sa-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 18px; }
